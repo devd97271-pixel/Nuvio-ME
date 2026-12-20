@@ -55,6 +55,6 @@ jobs:
         with:
           name: nuvio-debug-apks
           path: |
-            app/build/outputs/apk/full/debug/*.apk
-            !app/build/outputs/apk/full/debug/*universal*.apk
+            app/build/outputs/apk/full/release/*.apk
+!app/build/outputs/apk/full/release/*universal*.apk
           if-no-files-found: error
