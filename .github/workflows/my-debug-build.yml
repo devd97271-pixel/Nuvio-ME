@@ -1,4 +1,4 @@
-name: My Debug Build
+name: My Release Build
 
 on:
   workflow_dispatch:
@@ -32,12 +32,12 @@ jobs:
       - name: Prepare CI signing config
         run: |
           keytool -genkeypair -v \
-            -keystore "$RUNNER_TEMP/ci-debug.jks" \
+            -keystore "$RUNNER_TEMP/ci-release.jks" \
             -storepass android -alias androiddebugkey -keypass android \
             -dname "CN=Android Debug,O=Android,C=US" \
             -keyalg RSA -keysize 2048 -validity 10000
           {
-            echo "NUVIO_RELEASE_STORE_FILE=$RUNNER_TEMP/ci-debug.jks"
+            echo "NUVIO_RELEASE_STORE_FILE=$RUNNER_TEMP/ci-release.jks"
             echo "NUVIO_RELEASE_KEY_ALIAS=androiddebugkey"
             echo "NUVIO_RELEASE_KEY_PASSWORD=android"
             echo "NUVIO_RELEASE_STORE_PASSWORD=android"
@@ -48,13 +48,13 @@ jobs:
           python3 native/usenet/scripts/fetch_prebuilts.py
           python3 native/usenet/scripts/check_prebuilts.py
 
-      - name: Build fullDebug APKs
-        run: ./gradlew :app:assembleFullDebug --stacktrace
+      - name: Build fullRelease APKs
+        run: ./gradlew :app:assembleFullRelease --stacktrace
 
       - uses: actions/upload-artifact@v7
         with:
-          name: nuvio-debug-apks
+          name: nuvio-release-apks
           path: |
             app/build/outputs/apk/full/release/*.apk
-!app/build/outputs/apk/full/release/*universal*.apk
+            !app/build/outputs/apk/full/release/*universal*.apk
           if-no-files-found: error
