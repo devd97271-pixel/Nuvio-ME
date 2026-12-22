@@ -130,6 +130,11 @@ class TrailerService(
                 return@withContext tmdbSource
             }
             Log.w(TAG, "TMDB path exhausted; no YouTube trailer key resolved for backend /trailer fallback")
+            val imdbSource = getTrailerPlaybackSourceFromImdb(tmdbId, type)
+            if (imdbSource != null) {
+                cache[cacheKey] = imdbSource
+                return@withContext imdbSource
+            }
             // Only cache negative result if tmdbId was available — if null, enrichment
             // may not have completed yet and a retry with tmdbId could succeed. A miss while
             // YouTube is rate limiting says nothing about the title, so it isn't cached either.
@@ -146,6 +151,27 @@ class TrailerService(
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Error fetching trailer for $title: ${e.message}", e)
+            null
+        }
+    }
+
+    private val imdbTrailerResolver: ImdbTrailerResolver by lazy {
+        ImdbTrailerResolver(ImdbStreamSelector(), ImdbTrailerApi())
+    }
+
+    private suspend fun getTrailerPlaybackSourceFromImdb(
+        tmdbId: String?,
+        type: String?
+    ): TrailerPlaybackSource? {
+        val numericTmdbId = tmdbId?.toIntOrNull() ?: return null
+        val mediaType = normalizeTmdbMediaType(type) ?: "movie"
+        return try {
+            val imdbId = tmdbService.tmdbToImdb(numericTmdbId, mediaType) ?: return null
+            imdbTrailerResolver.resolve(imdbId)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "IMDb trailer fallback failed: ${e.message}")
             null
         }
     }
